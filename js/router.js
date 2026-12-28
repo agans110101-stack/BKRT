@@ -36,8 +36,8 @@ var Router = (function () {
         </aside>\
         <div class="main">\
           <div class="topbar">\
-            <div><div class="topbar-greeting">Assalamualaikum' + (Store.user && Store.user.name ? ', ' + Store.user.name : '') + ' \uD83D\uDC4B</div><div class="topbar-date" id="topbar-date"></div></div>\
-            <div class="topbar-avatar">' + ((Store.user && Store.user.name ? Store.user.name : 'U').trim().charAt(0).toUpperCase()) + '</div>\
+            <div><div class="topbar-greeting">Assalamualaikum' + (Store.user && Store.user.name ? ', ' + esc(Store.user.name) : '') + ' \uD83D\uDC4B</div><div class="topbar-date" id="topbar-date"></div></div>\
+            <div class="topbar-avatar">' + esc((Store.user && Store.user.name ? Store.user.name : 'U').trim().charAt(0).toUpperCase()) + '</div>\
           </div>\
           <div class="content" id="content"></div>\
         </div>\
@@ -87,10 +87,15 @@ var Router = (function () {
 
     var content = document.getElementById('content');
     if (!content) return;
+    // Tiap navigasi punya wadah sendiri: jawaban halaman lama yang datang
+    // terlambat tidak akan menimpa halaman yang sedang dibuka.
+    var host = document.createElement('div');
+    content.replaceChildren(host);
     try {
-      await match.page.render(content, route.params);
+      await match.page.render(host, route.params);
     } catch (e) {
-      content.innerHTML = '<div class="empty"><div class="empty-title">Gagal memuat halaman</div>' + e.message + '</div>';
+      host.innerHTML = '<div class="empty"><div class="empty-title">Halaman belum bisa dimuat</div><p>' + esc(e.message) + '</p><button class="btn btn-ghost btn-sm">Coba lagi</button></div>';
+      host.querySelector('button').onclick = navigate;
     }
   }
 

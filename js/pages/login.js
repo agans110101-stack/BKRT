@@ -27,6 +27,9 @@ var PageLogin = {
       e.preventDefault();
       var errEl = shell.querySelector('#login-error');
       errEl.style.display = 'none';
+      var btn = e.target.querySelector('button');
+      if (btn.disabled) return;
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
       var fd = new FormData(e.target);
       try {
         var res = await Api.login(fd.get('username'), fd.get('password'));
@@ -39,6 +42,7 @@ var PageLogin = {
       } catch (err) {
         errEl.textContent = err.message || 'Login gagal.';
         errEl.style.display = 'block';
+        btn.disabled = false; btn.textContent = 'Masuk';
       }
     });
   }

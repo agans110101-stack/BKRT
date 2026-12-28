@@ -48,11 +48,29 @@ function formatRupiah(n) {
   return sign + 'Rp' + Math.abs(Math.round(n)).toLocaleString('id-ID');
 }
 
+/** 'yyyy-MM-dd' dibaca sebagai tanggal lokal, supaya tidak bergeser sehari. */
+function parseDate_(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
+}
+
 function formatDateShort(dateStr) {
   if (!dateStr) return '-';
-  var d = new Date(dateStr);
+  var d = parseDate_(dateStr);
   if (isNaN(d.getTime())) return dateStr;
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/** Selisih hari dari hari ini: negatif = sudah lewat. */
+function daysFromToday(dateStr) {
+  return Math.round((parseDate_(dateStr) - parseDate_(todayIso())) / 86400000);
+}
+
+/** Wajib dipakai untuk SEMUA teks buatan user sebelum masuk innerHTML. */
+function esc(v) {
+  return String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
 }
 
 function todayIso() {

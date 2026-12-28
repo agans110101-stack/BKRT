@@ -1,145 +1,109 @@
 /**
  * infaq.js
- * Dashboard khusus Infaq. TIDAK ada database baru -- murni view yang narik
- * data dari Income (Api.incomes) dan menghitung 2.5% on-the-fly. Tabel
- * sengaja dibikin minim kolom: Tanggal, Sumber, Jumlah, Infaq.
- * Tiap baris NOT YET ada checkbox -> bisa tandai infaq banyak sekaligus.
+ * Kewajiban infaq 2,5% dari income biasa (saldo awal & penyesuaian tidak kena).
+ * Bisa disaring per bulan Hijriah. "Bayar Infaq" memotong saldo dan mencatat expense.
  */
+var INFAQ_RATE = 0.025;
+var hijriFormat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', year: 'numeric' });
+var HIJRI_MONTHS = ['Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', 'Syaban', 'Ramadan', 'Syawal', 'Zulkaidah', 'Zulhijah'];
+
+function hijriMonth(dateStr) {
+  var p = {};
+  hijriFormat.formatToParts(parseDate_(dateStr)).forEach(function (x) { p[x.type] = x.value; });
+  return HIJRI_MONTHS[Number(p.month) - 1] + ' ' + p.year;
+}
+
 var PageInfaq = {
   async render(root) {
     root.innerHTML = '<div class="content-header"><h1>Infaq</h1></div><div class="skeleton" style="height:300px"></div>';
-
-    var allRows;
-    try { allRows = await Api.incomes({}); } catch (e) { Toast.error(e.message); return; }
-    allRows = allRows.filter(function (r) { return r.status !== 'REVERSED'; });
-
-    var totalOwedAll = allRows.filter(function (r) { return r.infaqStatus !== 'DONE'; })
-      .reduce(function (s, r) { return s + Number(r.amount) * 0.025; }, 0);
+    var all = (await Promise.all([Api.incomes({}), Store.ensureAccounts()]))[0].filter(function (r) { return !r.kind; });
+    all.forEach(function (r) { r.hijri = hijriMonth(r.date); r.paid = r.infaqStatus === 'DONE'; r.infaq = Number(r.amount) * INFAQ_RATE; });
+    var owed = function (rows) { return Math.round(rows.filter(function (r) { return !r.paid; }).reduce(function (s, r) { return s + r.infaq; }, 0)); };
+    var months = all.map(function (r) { return r.hijri; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
 
     root.innerHTML = '\
       <div class="content-header">\
-        <h1>Infaq</h1>\
-        <div class="card" style="padding:10px 16px"><div class="card-label" style="margin-bottom:2px">Total Belum Dibayar</div><div class="money" style="font-size:16px;color:var(--orange)">' + formatRupiah(totalOwedAll) + '</div></div>\
+        <div><h1>Infaq</h1><p class="hint" style="margin:6px 0 0">2,5% dari income. Sekarang bulan ' + hijriMonth(todayIso()) + '.</p></div>\
+        <div class="header-figure"><span>Belum dibayar</span><span class="money" style="color:var(--orange-text)">' + formatRupiah(owed(all)) + '</span></div>\
       </div>\
-      <div class="control-group" style="margin-bottom:16px">\
-        <div class="field" style="margin-bottom:0"><label>' + Icons.misc('filter', 12) + ' Bulan</label><input type="month" id="filter-month"></div>\
-        <div class="field" style="margin-bottom:0"><label>Status</label><select id="filter-status">\
-          <option value="">Semua Status</option>\
-          <option value="NOT_YET">Belum Diinfaqkan</option>\
-          <option value="DONE">Sudah Diinfaqkan</option>\
-        </select></div>\
-        <button class="btn btn-ghost btn-sm" id="btnResetFilter" style="align-self:flex-end">Reset</button>\
-        <button class="btn btn-primary btn-sm" id="btnBulkMark" style="align-self:flex-end" disabled>Tandai Terpilih (0)</button>\
+      <div class="filter-bar">\
+        <div class="field"><label>Bulan Hijriah</label><select data-month><option value="">Semua</option>' + months.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>\
+        <div class="field"><label>Status</label><select data-status><option value="">Semua</option><option value="0">Belum dibayar</option><option value="1">Lunas</option></select></div>\
+        <div class="filter-actions">\
+          <button class="btn btn-ghost btn-sm" data-mark disabled>Tandai lunas saja</button>\
+          <button class="btn btn-primary btn-sm" data-pay disabled>Bayar Infaq</button>\
+        </div>\
       </div>\
       <div class="card"><div class="table-wrap"><table class="ledger">\
-        <thead><tr><th>Tanggal</th><th>Sumber</th><th class="num">Jumlah</th><th>Infaq (2.5%)</th></tr></thead>\
-        <tbody id="infaq-body"></tbody>\
-        <tfoot>\
-          <tr><td colspan="2" style="text-align:right;font-weight:600">Total Jumlah (sesuai filter)</td><td class="num money money-pos" id="income-total" style="font-weight:600"></td><td></td></tr>\
-          <tr><td colspan="3" style="text-align:right;font-weight:600;color:var(--orange)">Kewajiban Infaq Belum Dibayar</td><td class="num money" id="infaq-total" style="font-weight:600;color:var(--orange)"></td></tr>\
-        </tfoot>\
+        <thead><tr><th><input type="checkbox" data-all aria-label="Pilih semua yang belum dibayar"></th><th>Tanggal</th><th>Bulan Hijriah</th><th>Sumber</th><th class="num">Income</th><th class="num">Infaq</th><th>Status</th></tr></thead>\
+        <tbody></tbody>\
       </table></div></div>';
 
-    var tbody = root.querySelector('#infaq-body');
-    var incomeTotalEl = root.querySelector('#income-total');
-    var infaqTotalEl = root.querySelector('#infaq-total');
-    var monthEl = root.querySelector('#filter-month');
-    var statusEl = root.querySelector('#filter-status');
-    var bulkBtn = root.querySelector('#btnBulkMark');
-
-    function applyFilters_() {
-      var rows = allRows;
-      if (monthEl.value) rows = rows.filter(function (r) { return (r.date || '').slice(0, 7) === monthEl.value; });
-      if (statusEl.value) rows = rows.filter(function (r) { return (r.infaqStatus || 'NOT_YET') === statusEl.value; });
-      draw(rows);
-    }
-
-    function updateBulkButton_() {
-      var n = tbody.querySelectorAll('.infaq-check:checked').length;
-      bulkBtn.textContent = 'Tandai Terpilih (' + n + ')';
-      bulkBtn.disabled = n === 0;
-    }
-
-    function draw(rows) {
-      bulkBtn.disabled = true;
-      bulkBtn.textContent = 'Tandai Terpilih (0)';
-
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="4"><div class="empty"><div class="empty-title">Tidak ada data</div>Coba ubah filter.</div></td></tr>';
-        incomeTotalEl.textContent = formatRupiah(0);
-        infaqTotalEl.textContent = formatRupiah(0);
-        return;
-      }
-
-      tbody.innerHTML = rows.map(function (r) {
-        var infaqDone = r.infaqStatus === 'DONE';
-        var infaqAmount = Number(r.amount) * 0.025;
-        return '<tr>\
-          <td>' + formatDateShort(r.date) + '</td>\
-          <td>' + (r.source || '-') + '</td>\
-          <td class="num money money-pos">+' + formatRupiah(r.amount) + '</td>\
-          <td class="col-infaq">\
-            <div class="infaq-cell">\
-              <span class="stamp ' + (infaqDone ? 'stamp-paid' : 'stamp-unpaid') + '">' + (infaqDone ? 'DONE' : 'NOT YET') + '</span>\
-              <span class="mono infaq-amt">' + formatRupiah(infaqAmount) + '</span>\
-              <span class="infaq-action">' + (infaqDone ? '' :
-                '<button class="btn btn-ghost btn-sm" data-mark-infaq="' + r.incomeId + '">Tandai Infaq</button>' +
-                '<input type="checkbox" class="infaq-check" data-check-id="' + r.incomeId + '" title="Pilih untuk tandai beberapa sekaligus">'
-              ) + '</span>\
-            </div>\
-          </td>\
-        </tr>';
-      }).join('');
-
-      var totalIncome = rows.reduce(function (s, r) { return s + Number(r.amount); }, 0);
-      incomeTotalEl.textContent = formatRupiah(totalIncome);
-
-      var totalOwed = rows.filter(function (r) { return r.infaqStatus !== 'DONE'; })
-        .reduce(function (s, r) { return s + Number(r.amount) * 0.025; }, 0);
-      infaqTotalEl.textContent = formatRupiah(totalOwed);
-
-      tbody.querySelectorAll('[data-mark-infaq]').forEach(function (btn) {
-        btn.onclick = async function () {
-          btn.disabled = true;
-          try {
-            await Api.markInfaqDone(btn.dataset.markInfaq);
-            Toast.success('Ditandai sudah diinfaqkan.');
-            PageInfaq.render(root);
-          } catch (e) { Toast.error(e.message); btn.disabled = false; }
-        };
-      });
-
-      tbody.querySelectorAll('.infaq-check').forEach(function (chk) {
-        chk.onchange = updateBulkButton_;
-      });
-    }
-
-    bulkBtn.onclick = async function () {
-      var ids = Array.from(tbody.querySelectorAll('.infaq-check:checked')).map(function (c) { return c.dataset.checkId; });
-      if (!ids.length) return;
-      bulkBtn.disabled = true;
-      bulkBtn.textContent = 'Menandai...';
-
-      var success = 0, firstError = null;
-      for (var i = 0; i < ids.length; i++) {
-        try { await Api.markInfaqDone(ids[i]); success++; }
-        catch (e) { firstError = e.message; break; }
-      }
-
-      if (success === ids.length) {
-        Toast.success(success + ' income ditandai sudah diinfaqkan.');
-      } else {
-        Toast.error(success + ' berhasil, berhenti karena: ' + firstError);
-      }
-      PageInfaq.render(root);
+    var q = function (s) { return root.querySelector(s); };
+    var tbody = q('tbody');
+    var selected = function () {
+      var ids = Array.from(tbody.querySelectorAll('[data-check]:checked')).map(function (c) { return c.dataset.check; });
+      return all.filter(function (r) { return ids.indexOf(r.incomeId) !== -1; });
+    };
+    var sync = function () {
+      var rows = selected();
+      q('[data-mark]').disabled = q('[data-pay]').disabled = !rows.length;
+      q('[data-pay]').textContent = rows.length ? 'Bayar Infaq ' + formatRupiah(owed(rows)) : 'Bayar Infaq';
     };
 
-    draw(allRows);
-    monthEl.onchange = applyFilters_;
-    statusEl.onchange = applyFilters_;
-    root.querySelector('#btnResetFilter').onclick = function () {
-      monthEl.value = ''; statusEl.value = '';
-      draw(allRows);
+    function draw() {
+      var rows = all.filter(function (r) {
+        return (!q('[data-month]').value || r.hijri === q('[data-month]').value) && (!q('[data-status]').value || r.paid === (q('[data-status]').value === '1'));
+      });
+      q('[data-all]').checked = false;
+      tbody.innerHTML = rows.length ? rows.map(function (r) {
+        return '<tr>\
+          <td>' + (r.paid ? '' : '<input type="checkbox" data-check="' + esc(r.incomeId) + '" aria-label="Pilih ' + esc(r.source || r.incomeId) + '">') + '</td>\
+          <td class="nowrap">' + formatDateShort(r.date) + '</td>\
+          <td class="nowrap">' + r.hijri + '</td>\
+          <td>' + esc(r.source || r.description || '-') + '</td>\
+          <td class="num money">' + formatRupiah(r.amount) + '</td>\
+          <td class="num money">' + formatRupiah(r.infaq) + '</td>\
+          <td>' + (r.paid ? '<button class="stamp stamp-paid stamp-btn" data-undo="' + esc(r.incomeId) + '" title="Ubah ke belum dibayar">Lunas</button>' : '<span class="stamp stamp-unpaid">Belum</span>') + '</td>\
+        </tr>';
+      }).join('') : '<tr><td colspan="7"><div class="empty"><div class="empty-title">Tidak ada data</div>Coba ubah filter.</div></td></tr>';
+      sync();
+      tbody.querySelectorAll('[data-undo]').forEach(function (b) {
+        b.onclick = function () {
+          Forms.open('Ubah ke Belum Dibayar', '<p class="hint">Hanya mengubah statusnya. Kalau tadi dibayar lewat tombol Bayar Infaq, batalkan juga expense-nya di halaman Expense.</p><button class="btn btn-primary btn-block" type="submit">Ubah Status</button>',
+            async function () { await Api.markInfaqNotYet(b.dataset.undo); Modal.close(); Router.refresh(); });
+        };
+      });
+    }
+
+    tbody.addEventListener('change', sync);
+    q('[data-all]').onchange = function () {
+      tbody.querySelectorAll('[data-check]').forEach(function (c) { c.checked = q('[data-all]').checked; });
+      sync();
+    };
+    q('[data-month]').onchange = q('[data-status]').onchange = draw;
+    draw();
+
+    q('[data-pay]').onclick = function () {
+      var rows = selected();
+      Forms.open('Bayar Infaq', '\
+        <p class="hint">' + rows.length + ' income, total infaq <strong class="money">' + formatRupiah(owed(rows)) + '</strong>. Dicatat sebagai expense Sosial & Donasi dan memotong saldo kantong.</p>' +
+        Forms.dateField() + '\
+        <div class="field"><label>Dari Kantong</label><select name="accountId" required>' + Forms.accountOptions() + '</select></div>\
+        <div class="field"><label>Catatan</label><input type="text" name="description" value="Infaq ' + hijriMonth(todayIso()) + '"></div>\
+        <button class="btn btn-primary btn-block" type="submit">Bayar</button>',
+        async function (d) {
+          var res = await Api.payInfaq(Object.assign(d, { incomeIds: rows.map(function (r) { return r.incomeId; }) }));
+          Modal.close(); Toast.success('Infaq ' + formatRupiah(res.amount) + ' tercatat.'); Router.refresh();
+        });
+    };
+    q('[data-mark]').onclick = function () {
+      var rows = selected();
+      Forms.open('Tandai Lunas', '<p class="hint">Untuk infaq yang sudah dibayar dan sudah tercatat sebagai expense. Saldo kantong tidak berubah.</p><button class="btn btn-primary btn-block" type="submit">Tandai ' + rows.length + ' Lunas</button>',
+        async function () {
+          for (var i = 0; i < rows.length; i++) await Api.markInfaqDone(rows[i].incomeId);
+          Modal.close(); Toast.success('Ditandai lunas.'); Router.refresh();
+        });
     };
   }
 };

@@ -35,8 +35,9 @@ var Modal = (function () {
       if (e.target === overlayEl && !opts.persistent) close();
     });
 
-    requestAnimationFrame(function () { overlayEl.classList.add('open'); });
-    return overlayEl;
+    var el = overlayEl;
+    requestAnimationFrame(function () { el.classList.add('open'); });
+    return el;
   }
 
   function close() {

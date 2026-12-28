@@ -34,18 +34,15 @@ Gunakan username & password yang kamu buat lewat `createUser()` di Apps Script
 (lihat `apps-script/README.md` langkah 2.4). Ini BUKAN akun Google kamu.
 
 ## 4. Struktur Halaman
-- **Dashboard** — Net worth, saldo total, income/expense bulan ini, cash flow,
-  daftar kantong, progress budget, chart income vs expense
-- **Income / Expense** — daftar transaksi + total bulan berjalan
-- **Budget Bulanan** — pilih bulan/tahun, lihat actual vs budget per kategori,
-  tambah budget baru
-- **Investasi** — daftar tabungan uang & emas, tombol **Update Harga Emas**
-  (re-valuasi otomatis semua investasi emas aktif)
-- **Utang & Piutang** — daftar + tombol bayar/terima pembayaran
-- **Kantong** — semua akun, klik untuk lihat histori transaksi per akun
-- **Transfer** — histori perpindahan dana antar kantong
-- **Laporan** — 5 chart: income/expense, expense per kategori, saldo per
-  kantong, cash flow, tren net worth
+- **Dashboard** — kekayaan bersih, bulan ini, daftar "Perlu Perhatian", kondisi keuangan, budget
+- **Income / Expense** — daftar transaksi. Tombol **Atur** untuk menandai saldo awal/penyesuaian atau membatalkan
+- **Infaq** — 2,5% dari income, filter bulan Hijriah, tombol **Bayar Infaq**
+- **Budget Bulanan** — budget per kategori, salin bulan lalu, tagihan rutin
+- **Investasi** — untung/rugi dan harga emas
+- **Utang & Piutang** — pembayaran dan jatuh tempo
+- **Kantong** — histori per kantong, tombol **Cocokkan Saldo**
+- **Transfer** — perpindahan antar kantong
+- **Laporan** — ringkasan per tahun dan **Tutup Buku**
 
 Tombol **+** (kanan bawah) membuka form cepat untuk 6 jenis transaksi.
 

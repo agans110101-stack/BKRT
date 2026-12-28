@@ -18,7 +18,8 @@ var QuickAdd = (function () {
   ];
 
   async function open(defaultType) {
-    await Promise.all([Store.ensureAccounts(), Store.ensureCategories()]);
+    try { await Promise.all([Store.ensureAccounts(), Store.ensureCategories()]); }
+    catch (e) { Toast.error(e.message); return; }
 
     var wrap = document.createElement('div');
     var tabs = document.createElement('div');
@@ -31,6 +32,9 @@ var QuickAdd = (function () {
       var tab = document.createElement('div');
       tab.className = 'tab' + (t.key === current ? ' active' : '');
       tab.textContent = t.label;
+      tab.tabIndex = 0;
+      tab.setAttribute('role', 'button');
+      tab.onkeydown = function (e) { if (e.key === 'Enter') tab.click(); };
       tab.onclick = function () {
         current = t.key;
         Array.from(tabs.children).forEach(function (c) { c.classList.remove('active'); });
@@ -47,12 +51,8 @@ var QuickAdd = (function () {
     Modal.open('Tambah Transaksi', wrap);
   }
 
-  function accountOptions_() {
-    return Store.accounts.map(function (a) { return '<option value="' + a.accountId + '">' + a.name + ' (' + formatRupiah(a.balance) + ')</option>'; }).join('');
-  }
-  function categoryOptions_(type) {
-    return Store.categoriesByType(type).map(function (c) { return '<option value="' + c.categoryId + '">' + c.name + '</option>'; }).join('');
-  }
+  function accountOptions_() { return Forms.accountOptions(); }
+  function categoryOptions_(type) { return Forms.categoryOptions(type); }
 
   function renderForm_(host, type) {
     host.innerHTML = '';
@@ -67,16 +67,15 @@ var QuickAdd = (function () {
     form.innerHTML = builders[type]();
     var submitHandlers = { transfer: submitTransfer_, investment: submitInvestment_, debt: submitDebt_, receivable: submitReceivable_ };
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      submitHandlers[type](form);
-    });
+    Forms.bind(form, submitHandlers[type]);
 
     if (type === 'investment') {
       var typeSelect = form.querySelector('[name=invType]');
       var goldFields = form.querySelector('.gold-fields');
       typeSelect.addEventListener('change', function () {
-        goldFields.style.display = typeSelect.value === 'GOLD' ? 'block' : 'none';
+        var isGold = typeSelect.value === 'GOLD';
+        goldFields.style.display = isGold ? 'block' : 'none';
+        goldFields.querySelectorAll('input').forEach(function (i) { i.required = isGold; });
       });
     }
 
@@ -91,7 +90,7 @@ var QuickAdd = (function () {
 
     var form = document.createElement('form');
     form.innerHTML = '\
-      <div class="field"><label>Tanggal (berlaku untuk semua baris di bawah)</label><input type="date" class="shared-date" value="' + todayIso() + '" required></div>\
+      <div class="field"><label>Tanggal (berlaku untuk semua baris di bawah)</label><input type="date" class="shared-date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div id="rows-host"></div>\
       <button type="button" class="btn btn-ghost btn-sm btn-block" id="btnAddRow" style="margin-bottom:14px">+ Tambah Baris</button>\
       <button class="btn btn-primary btn-block" type="submit" id="btnSubmitMulti">Simpan</button>';
@@ -145,68 +144,38 @@ var QuickAdd = (function () {
     addRow(); // baris pertama otomatis ada
     form.querySelector('#btnAddRow').onclick = addRow;
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      submitMulti_(kind, form);
-    });
+    Forms.bind(form, function () { return submitMulti_(kind, form); });
 
     return form;
   }
 
+  /** Semua baris dikirim sekaligus: tersimpan semua, atau tidak sama sekali. */
   async function submitMulti_(kind, form) {
-    var date = form.querySelector('.shared-date').value;
-    var rows = Array.from(form.querySelectorAll('.quickadd-row'));
-    var payloads = rows.map(function (r) {
-      var p = {
-        date: date,
+    var rows = Array.from(form.querySelectorAll('.quickadd-row')).map(function (r) {
+      var src = r.querySelector('.f-source');
+      return {
         amount: r.querySelector('.f-amount').value,
         categoryId: r.querySelector('.f-category').value,
         accountId: r.querySelector('.f-account').value,
-        description: r.querySelector('.f-desc').value
+        description: r.querySelector('.f-desc').value,
+        source: src ? src.value : ''
       };
-      if (kind === 'income') {
-        var srcEl = r.querySelector('.f-source');
-        p.source = srcEl ? srcEl.value : '';
-      }
-      return p;
     });
+    await Api.createEntries(kind === 'income' ? 'INCOME' : 'EXPENSE', form.querySelector('.shared-date').value, rows);
+    done_(rows.length > 1 ? rows.length + ' transaksi tersimpan.' : 'Transaksi tersimpan.');
+  }
 
-    var submitBtn = form.querySelector('#btnSubmitMulti');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Menyimpan...';
-
-    var successCount = 0;
-    var firstError = null;
-
-    for (var i = 0; i < payloads.length; i++) {
-      try {
-        if (kind === 'income') await Api.createIncome(payloads[i]);
-        else await Api.createExpense(payloads[i]);
-        successCount++;
-      } catch (err) {
-        firstError = 'Baris ' + (i + 1) + ': ' + err.message;
-        break; // hentikan di baris pertama yang gagal supaya tidak makin membingungkan
-      }
-    }
-
-    submitBtn.disabled = false;
-
-    if (successCount === payloads.length) {
-      Modal.close();
-      Toast.success(successCount > 1 ? successCount + ' transaksi tersimpan.' : 'Transaksi tersimpan.');
-      Router.refresh();
-    } else {
-      Toast.error((successCount > 0 ? successCount + ' baris berhasil tersimpan, tapi berhenti di: ' : '') + firstError);
-      submitBtn.textContent = rows.length > 1 ? 'Simpan ' + rows.length + ' Transaksi' : 'Simpan';
-      if (successCount > 0) Router.refresh(); // sebagian sudah masuk, refresh data di belakang layar
-    }
+  function done_(message) {
+    Modal.close();
+    Toast.success(message);
+    Router.refresh();
   }
 
   /* ============================= Single-baris: Transfer/Investasi/Utang/Piutang ============================= */
 
   function transferForm_() {
     return '\
-      <div class="field"><label>Tanggal</label><input type="date" name="date" value="' + todayIso() + '" required></div>\
+      <div class="field"><label>Tanggal</label><input type="date" name="date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div class="field"><label>Jumlah (Rp)</label><input type="number" name="amount" min="1" step="1" required placeholder="0"></div>\
       <div class="field-row">\
         <div class="field"><label>Dari</label><select name="fromAccountId" required>' + accountOptions_() + '</select></div>\
@@ -217,7 +186,7 @@ var QuickAdd = (function () {
   }
   function investmentForm_() {
     return '\
-      <div class="field"><label>Tanggal</label><input type="date" name="date" value="' + todayIso() + '" required></div>\
+      <div class="field"><label>Tanggal</label><input type="date" name="date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div class="field"><label>Nama Investasi</label><input type="text" name="name" required placeholder="mis. Tabungan Emas Agustus"></div>\
       <div class="field"><label>Jenis</label><select name="invType" required><option value="CASH_SAVING">Tabungan Uang</option><option value="GOLD">Tabungan Emas</option></select></div>\
       <div class="field"><label>Jumlah Dibayar (Rp)</label><input type="number" name="amount" min="1" step="1" required></div>\
@@ -232,50 +201,35 @@ var QuickAdd = (function () {
   }
   function debtForm_() {
     return '\
-      <p style="color:var(--ink-text-dim);font-size:12px;margin-top:0">Mencatat utang baru (kamu berutang ke orang lain).</p>\
+      <p class="hint">Utang baru: Anda meminjam dari orang lain. Uangnya menambah saldo kantong, tapi tidak dihitung sebagai income.</p>\
       <div class="field"><label>Nama Pemberi Utang</label><input type="text" name="personName" required></div>\
-      <div class="field"><label>Tanggal</label><input type="date" name="date" value="' + todayIso() + '" required></div>\
+      <div class="field"><label>Tanggal</label><input type="date" name="date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div class="field"><label>Jumlah (Rp)</label><input type="number" name="totalAmount" min="1" step="1" required></div>\
+      <div class="field"><label>Uangnya masuk ke</label><select name="accountId"><option value="">Tidak masuk kantong (dibayarkan langsung)</option>' + Forms.accountOptions(Store.accounts.length ? Store.accounts[0].accountId : '') + '</select></div>\
       <div class="field"><label>Jatuh Tempo (opsional)</label><input type="date" name="dueDate"></div>\
       <div class="field"><label>Catatan</label><input type="text" name="description"></div>\
       <button class="btn btn-primary btn-block" type="submit">Simpan Utang</button>';
   }
   function receivableForm_() {
     return '\
-      <p style="color:var(--ink-text-dim);font-size:12px;margin-top:0">Mencatat piutang baru (orang lain berutang ke kamu).</p>\
+      <p class="hint">Piutang baru: orang lain meminjam dari Anda.</p>\
       <div class="field"><label>Nama Peminjam</label><input type="text" name="personName" required></div>\
-      <div class="field"><label>Tanggal</label><input type="date" name="date" value="' + todayIso() + '" required></div>\
+      <div class="field"><label>Tanggal</label><input type="date" name="date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div class="field"><label>Jumlah (Rp)</label><input type="number" name="totalAmount" min="1" step="1" required></div>\
       <div class="field"><label>Dari Kantong</label><select name="accountId" required>' + accountOptions_() + '</select></div>\
       <div class="field"><label>Jatuh Tempo (opsional)</label><input type="date" name="dueDate"></div>\
       <button class="btn btn-primary btn-block" type="submit">Simpan Piutang</button>';
   }
 
-  function formData_(form) {
-    var fd = new FormData(form);
-    var obj = {};
-    fd.forEach(function (v, k) { obj[k] = v; });
-    return obj;
-  }
-
-  async function submitTransfer_(form) {
-    try { await Api.createTransfer(formData_(form)); Modal.close(); Toast.success('Transfer tersimpan.'); Router.refresh(); }
-    catch (e) { Toast.error(e.message); }
-  }
+  async function submitTransfer_(form) { await Api.createTransfer(Forms.data(form)); done_('Transfer tersimpan.'); }
   async function submitInvestment_(form) {
-    var data = formData_(form);
+    var data = Forms.data(form);
     data.type = data.invType; delete data.invType;
-    try { await Api.createInvestment(data); Modal.close(); Toast.success('Investasi tersimpan.'); Router.refresh(); }
-    catch (e) { Toast.error(e.message); }
+    await Api.createInvestment(data);
+    done_('Investasi tersimpan.');
   }
-  async function submitDebt_(form) {
-    try { await Api.createDebt(formData_(form)); Modal.close(); Toast.success('Utang tersimpan.'); Router.refresh(); }
-    catch (e) { Toast.error(e.message); }
-  }
-  async function submitReceivable_(form) {
-    try { await Api.createReceivable(formData_(form)); Modal.close(); Toast.success('Piutang tersimpan.'); Router.refresh(); }
-    catch (e) { Toast.error(e.message); }
-  }
+  async function submitDebt_(form) { await Api.createDebt(Forms.data(form)); done_('Utang tersimpan.'); }
+  async function submitReceivable_(form) { await Api.createReceivable(Forms.data(form)); done_('Piutang tersimpan.'); }
 
   return { open: open };
 })();

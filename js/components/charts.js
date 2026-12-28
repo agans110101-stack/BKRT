@@ -15,6 +15,8 @@ var Charts = (function () {
   Chart.defaults.font.size = 11;
   Chart.defaults.color = palette.text;
 
+  var short = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+
   function barIncomeExpense(canvas, buckets) {
     return new Chart(canvas, {
       type: 'bar',
@@ -29,23 +31,12 @@ var Charts = (function () {
     });
   }
 
-  function pieCategory(canvas, rows) {
-    var colors = [palette.brass, '#FFB703', palette.green, '#FB8500', '#023047', '#8ECAE6', palette.red, '#5B7A8C', '#17748A', '#0B4162', '#B8860B'];
-    return new Chart(canvas, {
-      type: 'doughnut',
-      data: {
-        labels: rows.map(function (r) { return r.category; }),
-        datasets: [{ data: rows.map(function (r) { return r.total; }), backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2 }]
-      },
-      options: { plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { family: "'IBM Plex Sans', sans-serif", size: 11 }, color: palette.text } } }, maintainAspectRatio: false }
-    });
-  }
-
-  function barBalance(canvas, rows) {
+  /** Batang mendatar untuk membandingkan nama: kantong, kategori. */
+  function barNamed(canvas, rows, nameField, valueField, color) {
     return new Chart(canvas, {
       type: 'bar',
-      data: { labels: rows.map(function (r) { return r.account; }), datasets: [{ data: rows.map(function (r) { return r.balance; }), backgroundColor: palette.brass, borderRadius: 3 }] },
-      options: Object.assign(baseOptions_(), { indexAxis: 'y', plugins: { legend: { display: false } } })
+      data: { labels: rows.map(function (r) { return r[nameField]; }), datasets: [{ data: rows.map(function (r) { return r[valueField]; }), backgroundColor: color, borderRadius: 4, maxBarThickness: 18 }] },
+      options: baseOptions_(true)
     });
   }
 
@@ -56,20 +47,24 @@ var Charts = (function () {
         labels: buckets.map(function (b) { return b.label; }),
         datasets: [{ data: buckets.map(function (b) { return b[field]; }), borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.3, pointRadius: 2 }]
       },
-      options: Object.assign(baseOptions_(), { plugins: { legend: { display: false } } })
+      options: baseOptions_(false, true)
     });
   }
 
-  function baseOptions_() {
+  function baseOptions_(horizontal, noLegend) {
+    var font = { family: "'IBM Plex Sans', sans-serif" };
+    var value = { grid: { color: palette.grid }, ticks: { font: font, maxTicksLimit: 6, callback: function (v) { return short.format(v); } } };
+    var name = { grid: { display: false }, ticks: { font: font } };
     return {
+      indexAxis: horizontal ? 'y' : 'x',
       maintainAspectRatio: false,
-      scales: {
-        x: { grid: { color: palette.grid }, ticks: { font: { family: "'IBM Plex Sans', sans-serif" } } },
-        y: { grid: { color: palette.grid }, ticks: { font: { family: "'IBM Plex Sans', sans-serif" } } }
-      },
-      plugins: { legend: { labels: { font: { family: "'IBM Plex Sans', sans-serif" }, boxWidth: 10 } } }
+      scales: horizontal ? { x: value, y: name } : { x: name, y: value },
+      plugins: {
+        legend: { display: !horizontal && !noLegend, labels: { font: font, boxWidth: 10 } },
+        tooltip: { callbacks: { label: function (c) { return (c.dataset.label ? c.dataset.label + ': ' : '') + formatRupiah(c.raw); } } }
+      }
     };
   }
 
-  return { barIncomeExpense: barIncomeExpense, pieCategory: pieCategory, barBalance: barBalance, lineSeries: lineSeries, palette: palette };
+  return { barIncomeExpense: barIncomeExpense, barNamed: barNamed, lineSeries: lineSeries, palette: palette };
 })();

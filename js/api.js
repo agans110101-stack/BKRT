@@ -32,34 +32,50 @@ var Api = (function () {
     else localStorage.removeItem('hf_user');
   }
 
-  function get(action, params) {
-    params = params || {};
-    params.action = action;
-    params.token = getToken();
-    var qs = Object.keys(params)
-      .filter(function (k) { return params[k] !== undefined && params[k] !== null; })
-      .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); })
-      .join('&');
-    return fetch(API_BASE_URL + '?' + qs, { method: 'GET' }).then(handleResponse_);
-  }
-
   /**
-   * POST WAJIB pakai Content-Type text/plain supaya browser tidak mengirim
-   * preflight OPTIONS (Apps Script Web App tidak bisa menangani itu).
+   * Semua permintaan lewat POST supaya token tidak ikut tertulis di URL.
+   * WAJIB Content-Type text/plain supaya browser tidak mengirim preflight
+   * OPTIONS (Apps Script Web App tidak bisa menangani itu).
    */
-  function post(action, payload) {
-    payload = payload || {};
-    payload.action = action;
-    payload.token = getToken();
-    return fetch(API_BASE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+  function send_(action, params) {
+    var body = JSON.stringify(Object.assign({}, params, { action: action, token: getToken() }));
+    var attempt = function () {
+      return fetch(API_BASE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      });
+    };
+    // Jaringan putus: coba sekali lagi. Aman, karena requestId-nya sama.
+    return attempt().catch(function () {
+      return new Promise(function (r) { setTimeout(r, 1200); }).then(attempt);
+    }).catch(function () {
+      throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.');
     }).then(handleResponse_);
   }
 
+  function get(action, params) { return send_(action, params); }
+
+  // Permintaan simpan yang isinya sama persis dan belum dijawab memakai requestId
+  // yang sama, jadi klik dua kali atau simpan ulang tidak membuat catatan ganda.
+  var pending = {};
+  function post(action, payload) {
+    var key = action + JSON.stringify(payload || {});
+    var id = pending[key] = pending[key] || (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+    return send_(action, Object.assign({}, payload, { requestId: id })).then(function (data) {
+      delete pending[key];
+      Store.accounts = []; // saldo berubah, ambil ulang saat dibutuhkan
+      return data;
+    }, function (err) {
+      if (err.code) delete pending[key]; // server menolak = tidak ada yang tersimpan
+      throw err;
+    });
+  }
+
   function handleResponse_(res) {
-    return res.json().then(function (json) {
+    return res.json().catch(function () {
+      throw new Error('Jawaban server tidak terbaca. Coba lagi sebentar.');
+    }).then(function (json) {
       if (!json.success) {
         if (json.code === 'SESSION_EXPIRED' || json.code === 'UNAUTHORIZED') {
           if (window.Router && Router.goToLogin) Router.goToLogin();
@@ -85,29 +101,28 @@ var Api = (function () {
     logout: function () { return post('logout', {}); },
 
     dashboard: function () { return get('dashboard'); },
-    reportIncomeExpense: function (monthsBack) { return get('reportIncomeExpense', { monthsBack: monthsBack }); },
-    reportExpenseByCategory: function (month, year) { return get('reportExpenseByCategory', { month: month, year: year }); },
-    reportBalancePerAccount: function () { return get('reportBalancePerAccount'); },
-    reportCashFlow: function (monthsBack) { return get('reportCashFlow', { monthsBack: monthsBack }); },
-    reportNetWorthTrend: function (monthsBack) { return get('reportNetWorthTrend', { monthsBack: monthsBack }); },
+    reportYear: function (year) { return get('reportYear', { year: year }); },
+    closeYear: function (year) { return post('closeYear', { year: year }); },
+    reopenYear: function (year) { return post('reopenYear', { year: year }); },
 
     accounts: function () { return get('accounts'); },
     accountDetail: function (accountId) { return get('accountDetail', { accountId: accountId }); },
     createAccount: function (payload) { return post('createAccount', payload); },
 
+    reconcile: function (items) { return post('reconcile', { items: items }); },
+
     categories: function () { return get('categories'); },
 
-    transactions: function (filters) { return get('transactions', filters); },
+    createEntries: function (type, date, rows) { return post('createEntries', { type: type, date: date, rows: rows }); },
+    setEntryKind: function (type, id, kind) { return post('setEntryKind', { type: type, id: id, kind: kind }); },
 
     incomes: function (filters) { return get('incomes', filters); },
-    createIncome: function (payload) { return post('createIncome', payload); },
     reverseIncome: function (incomeId, reason) { return post('reverseIncome', { incomeId: incomeId, reason: reason }); },
     markInfaqDone: function (incomeId) { return post('markInfaqDone', { incomeId: incomeId }); },
     markInfaqNotYet: function (incomeId) { return post('markInfaqNotYet', { incomeId: incomeId }); },
-    infaqSummary: function () { return get('infaqSummary'); },
+    payInfaq: function (payload) { return post('payInfaq', payload); },
 
     expenses: function (filters) { return get('expenses', filters); },
-    createExpense: function (payload) { return post('createExpense', payload); },
     reverseExpense: function (expenseId, reason) { return post('reverseExpense', { expenseId: expenseId, reason: reason }); },
 
     transfers: function (filters) { return get('transfers', filters); },
@@ -116,7 +131,13 @@ var Api = (function () {
 
     budgets: function (month, year) { return get('budgets', { month: month, year: year }); },
     createBudget: function (payload) { return post('createBudget', payload); },
-    updateBudget: function (budgetId, payload) { payload.budgetId = budgetId; return post('updateBudget', payload); },
+    updateBudget: function (budgetId, payload) { return post('updateBudget', Object.assign({ budgetId: budgetId }, payload)); },
+    copyBudgets: function (month, year) { return post('copyBudgets', { month: month, year: year }); },
+
+    recurring: function () { return get('recurring'); },
+    createRecurring: function (payload) { return post('createRecurring', payload); },
+    payRecurring: function (payload) { return post('payRecurring', payload); },
+    stopRecurring: function (id) { return post('stopRecurring', { recurringId: id }); },
 
     investments: function (type) { return get('investments', { type: type }); },
     createInvestment: function (payload) { return post('createInvestment', payload); },
@@ -125,6 +146,8 @@ var Api = (function () {
     debts: function () { return get('debts'); },
     createDebt: function (payload) { return post('createDebt', payload); },
     createDebtPayment: function (payload) { return post('createDebtPayment', payload); },
+
+    setDueDate: function (payload) { return post('setDueDate', payload); },
 
     receivables: function () { return get('receivables'); },
     createReceivable: function (payload) { return post('createReceivable', payload); },
