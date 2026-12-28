@@ -21,12 +21,7 @@ var PageAccounts = {
           <button class="btn btn-primary btn-sm" id="btnReconcile">Cocokkan Saldo</button>\
         </div>\
       </div>\
-      <div class="grid grid-3">' + accounts.map(function (a) {
-        return '<a class="card" href="#/accounts/' + encodeURIComponent(a.accountId) + '" style="text-decoration:none;display:block">\
-          <div class="card-label">' + esc(a.name) + '</div>\
-          <div class="card-value money">' + formatRupiah(a.balance) + '</div>\
-        </a>';
-      }).join('') + '</div>';
+      <div class="bank-grid">' + BankCard.list(accounts) + '</div>';
 
     root.querySelector('#btnNewAccount').onclick = openNewAccountForm_;
     root.querySelector('#btnReconcile').onclick = openReconcileForm_;

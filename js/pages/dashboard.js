@@ -27,9 +27,7 @@ var PageDashboard = {
       (todo.length ? '<section class="section"><h2>Perlu Perhatian</h2><div class="card todo">' + todo.map(function (t) {
         return '<a class="todo-row" href="' + t.href + '"><span>' + t.text + '</span><span class="todo-go">' + t.action + '</span></a>';
       }).join('') + '</div></section>' : '') + '\
-      <section class="section"><h2>Kantong</h2><div class="pouch-row">' + data.accounts.map(function (acc) {
-        return '<a class="pouch" href="#/accounts/' + encodeURIComponent(acc.accountId) + '"><div class="pouch-name">' + esc(acc.name) + '</div><div class="pouch-balance">' + formatRupiah(acc.balance) + '</div></a>';
-      }).join('') + '</div></section>' + healthSection_(data.health) + '\
+      <section class="section"><h2>Kantong</h2><div class="pouch-row">' + BankCard.list(data.accounts) + '</div></section>' + healthSection_(data.health) + '\
       <div class="grid grid-2">\
         <section><h2>Budget Bulan Ini</h2><div class="card">' + budgetRows_(data.budgets) + '</div></section>\
         <section><h2>Income dan Expense</h2><div class="chart-card"><div class="chart-box"><canvas></canvas></div></div></section>\
