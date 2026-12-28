@@ -14,6 +14,7 @@ var Receipt = (function () {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></svg>\
           <span><span class="receipt-title">Foto Struk</span><span class="receipt-sub">Terisi otomatis, Anda tinggal periksa</span></span>\
         </button>\
+        <button type="button" class="receipt-gallery">Pilih dari galeri</button>\
         <p class="receipt-note" role="status" hidden></p>\
       </div>';
   }
@@ -22,18 +23,21 @@ var Receipt = (function () {
   function bind(form, onRead) {
     var input = form.querySelector('.receipt-file');
     var button = form.querySelector('.receipt-pick');
+    var gallery = form.querySelector('.receipt-gallery');
     var title = form.querySelector('.receipt-title');
     var note = form.querySelector('.receipt-note');
     var submit = form.querySelector('button[type=submit]');
     var check = null;
 
-    button.onclick = function () { input.click(); };
+    // capture: HP langsung membuka kamera belakang. Di laptop diabaikan, jadi tetap pilih file.
+    button.onclick = function () { input.setAttribute('capture', 'environment'); input.click(); };
+    gallery.onclick = function () { input.removeAttribute('capture'); input.click(); };
     input.onchange = async function () {
       var file = input.files[0];
       input.value = ''; // foto yang sama boleh dipilih lagi
       if (!file || form.dataset.busy) return;
       form.dataset.busy = '1';
-      button.disabled = submit.disabled = true;
+      button.disabled = gallery.disabled = submit.disabled = true;
       title.textContent = 'Membaca struk...';
       try {
         var result = await Api.readReceipt(await toJpeg_(file));
@@ -44,7 +48,7 @@ var Receipt = (function () {
         Toast.error(err.code === 'UNKNOWN_ACTION' ? 'Foto Struk belum aktif. Isi manual dulu.' : err.message);
       }
       delete form.dataset.busy;
-      button.disabled = submit.disabled = false;
+      button.disabled = gallery.disabled = submit.disabled = false;
       title.textContent = check ? 'Foto Struk Lain' : 'Foto Struk';
     };
 
