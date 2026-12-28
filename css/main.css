@@ -175,8 +175,8 @@ button { font-family: inherit; }
 
 /* Grid utilities ----------------------------------------------------------- */
 .grid { display: grid; gap: 16px; }
-.grid-4 { grid-template-columns: repeat(4, 1fr); }
-.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Bottom nav (mobile) -------------------------------------------------------- */
@@ -204,8 +204,8 @@ button { font-family: inherit; }
   .topbar .avatar { display: flex; }
   .bottom-nav { display: block; }
   .content { padding: 4px 16px 150px; }
-  .topbar { padding: 20px 16px 16px; }
-  .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .topbar { padding: calc(20px + env(safe-area-inset-top)) 16px 16px; }
+  .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {

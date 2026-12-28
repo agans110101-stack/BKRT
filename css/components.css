@@ -24,6 +24,8 @@
 .mini-bars i:last-child { background: var(--brass); }
 .mini-bars i.minus { background: #F3C4C4; }
 .mini-bars i.minus:last-child { background: var(--ledger-red); }
+/* Tiga kartu berjajar di layar sempit: angka lebih penting daripada grafik mini. */
+@media (min-width: 481px) and (max-width: 1180px) { .mini-bars { display: none; } }
 
 /* Hero: kekayaan bersih, satu-satunya blok gelap di dalam panel ------------- */
 .hero {
@@ -215,7 +217,7 @@ table.ledger td.num, table.ledger th.num { text-align: right; font-variant-numer
 }
 
 /* Toast ----------------------------------------------------------------------------- */
-#toast-root { position: fixed; top: 20px; right: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
+#toast-root { position: fixed; max-width: calc(100vw - 40px); top: calc(20px + env(safe-area-inset-top)); right: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
 .toast {
   background: var(--ink-2); border: 1px solid var(--ink-line); border-left: 3px solid var(--brass);
   border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; min-width: 220px;
@@ -315,4 +317,24 @@ table.ledger tfoot tr:hover td { background: none; }
 @media (max-width: 480px) {
   .debt-table th:nth-child(3), .debt-table td:nth-child(3) { display: none; }
   table.ledger th, table.ledger td { padding-left: 8px; padding-right: 8px; }
+}
+
+/* Foto struk ------------------------------------------------------------------------------------ */
+.receipt { margin-bottom: 18px; }
+.receipt-pick {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 14px 16px; border: none; border-radius: var(--radius-md);
+  background: var(--tint); color: var(--ink-text); text-align: left; cursor: pointer;
+}
+.receipt-pick:hover { background: var(--brass-soft); }
+.receipt-pick[disabled] { cursor: progress; }
+.receipt-pick svg { flex-shrink: 0; color: var(--brass-dim); }
+.receipt-title { display: block; font-size: 14px; font-weight: 600; }
+.receipt-sub { display: block; font-size: 12.5px; color: var(--ink-text-dim); margin-top: 2px; }
+.receipt-note { margin: 10px 0 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--brass-soft); font-size: 13px; line-height: 1.55; }
+.receipt-note.warn { background: var(--amber-soft); }
+
+/* iPhone memperbesar halaman kalau huruf isian di bawah 16px. */
+@media (max-width: 860px) {
+  .field input, .field select, .field textarea { font-size: 16px; }
 }

@@ -123,6 +123,7 @@ var Api = (function () {
     payInfaq: function (payload) { return post('payInfaq', payload); },
 
     expenses: function (filters) { return get('expenses', filters); },
+    readReceipt: function (image) { return get('readReceipt', { image: image }); }, // hanya membaca
     reverseExpense: function (expenseId, reason) { return post('reverseExpense', { expenseId: expenseId, reason: reason }); },
 
     transfers: function (filters) { return get('transfers', filters); },

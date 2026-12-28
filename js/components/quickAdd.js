@@ -89,7 +89,7 @@ var QuickAdd = (function () {
     var rowCount = 0;
 
     var form = document.createElement('form');
-    form.innerHTML = '\
+    form.innerHTML = (kind === 'expense' ? Receipt.html() : '') + '\
       <div class="field"><label>Tanggal (berlaku untuk semua baris di bawah)</label><input type="date" class="shared-date" max="' + todayIso() + '" value="' + todayIso() + '" required></div>\
       <div id="rows-host"></div>\
       <button type="button" class="btn btn-ghost btn-sm btn-block" id="btnAddRow" style="margin-bottom:14px">+ Tambah Baris</button>\
@@ -138,11 +138,43 @@ var QuickAdd = (function () {
       rowsHost.appendChild(row);
       refreshRowChrome_();
       var firstInput = row.querySelector('.f-amount');
-      if (firstInput) firstInput.focus();
+      if (firstInput) firstInput.focus({ preventScroll: true });
+      return row;
+    }
+
+    /** Isi form dari struk. Baris yang sudah diketik tetap ada. */
+    function fillFromReceipt_(receipt) {
+      Array.from(rowsHost.querySelectorAll('.quickadd-row')).forEach(function (r) {
+        if (!r.querySelector('.f-amount').value) r.remove();
+      });
+      if (receipt.date) form.querySelector('.shared-date').value = receipt.date;
+      var added = receipt.rows.map(function (item) {
+        var row = addRow();
+        row.querySelector('.f-amount').value = item.amount;
+        row.querySelector('.f-category').value = item.categoryId;
+        row.querySelector('.f-desc').value = item.description;
+        // Kantong tidak tertulis di struk, jadi wajib dipilih sendiri.
+        var account = row.querySelector('.f-account');
+        account.insertAdjacentHTML('afterbegin', '<option value="">Pilih kantong</option>');
+        account.value = '';
+        return row;
+      });
+      // Pilihan kantong pertama berlaku untuk baris struk lain yang masih kosong.
+      added.forEach(function (row) {
+        row.querySelector('.f-account').addEventListener('change', function (e) {
+          added.forEach(function (r) {
+            var other = r.querySelector('.f-account');
+            if (!other.value) other.value = e.target.value;
+          });
+        });
+      });
+      document.activeElement.blur(); // jangan memunculkan keyboard HP, hasilnya mau diperiksa dulu
+      return added;
     }
 
     addRow(); // baris pertama otomatis ada
     form.querySelector('#btnAddRow').onclick = addRow;
+    if (kind === 'expense') Receipt.bind(form, fillFromReceipt_);
 
     Forms.bind(form, function () { return submitMulti_(kind, form); });
 
