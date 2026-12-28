@@ -20,9 +20,9 @@ var PageDashboard = {
         </div>\
       </div>\
       <div class="grid grid-3 section">\
-        ' + statCard_('Income bulan ini', data.incomeThisMonth, 'teal', 'income') + '\
-        ' + statCard_('Expense bulan ini', data.expenseThisMonth, 'orange', 'expense') + '\
-        ' + statCard_('Sisa bulan ini', data.cashFlow, 'sky', data.cashFlow >= 0 ? 'income' : 'expense') + '\
+        ' + statCard_('Income bulan ini', data.incomeThisMonth, data.trend.map(function (b) { return b.income; })) + '\
+        ' + statCard_('Expense bulan ini', data.expenseThisMonth, data.trend.map(function (b) { return b.expense; })) + '\
+        ' + statCard_('Sisa bulan ini', data.cashFlow, data.trend.map(function (b) { return b.income - b.expense; })) + '\
       </div>' +
       (todo.length ? '<section class="section"><h2>Perlu Perhatian</h2><div class="card todo">' + todo.map(function (t) {
         return '<a class="todo-row" href="' + t.href + '"><span>' + t.text + '</span><span class="todo-go">' + t.action + '</span></a>';
@@ -78,11 +78,13 @@ function healthSection_(h) {
   </div></section>';
 }
 
-function statCard_(label, value, color, iconKey) {
-  return '<div class="card stat-card stat-' + color + '">\
-    <div class="stat-icon">' + Icons.nav(iconKey, 17) + '</div>\
-    <div class="card-label">' + label + '</div>\
-    <div class="card-value money">' + formatRupiah(value) + '</div>\
+/** history: nilai per bulan, yang terakhir bulan ini. */
+function statCard_(label, value, history) {
+  var bars = history.slice(-6);
+  var max = Math.max.apply(null, bars.map(Math.abs)) || 1;
+  return '<div class="card stat-card">\
+    <div><div class="card-label">' + label + '</div><div class="card-value money">' + formatRupiah(value) + '</div></div>\
+    <div class="mini-bars" aria-hidden="true">' + bars.map(function (v) { return '<i' + (v < 0 ? ' class="minus"' : '') + ' style="height:' + Math.round(Math.abs(v) / max * 100) + '%"></i>'; }).join('') + '</div>\
   </div>';
 }
 

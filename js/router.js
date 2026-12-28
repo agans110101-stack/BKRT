@@ -27,17 +27,20 @@ var Router = (function () {
 
   function buildShell() {
     document.body.classList.remove('is-login');
+    var name = (Store.user && Store.user.name) || 'Pengguna';
+    var initial = esc(name.trim().charAt(0).toUpperCase());
     document.body.innerHTML = '\
       <div id="app">\
         <aside class="sidebar">\
           <div class="brand"><div class="brand-title"><span class="b-1">Buku</span><span class="b-2"> Kas</span></div><div class="brand-sub">Keuangan Rumah Tangga</div></div>\
           <ul class="nav" id="nav-list"></ul>\
-          <div style="padding:0 12px"><button class="btn btn-ghost btn-sm btn-block" id="btnLogout">Keluar</button></div>\
+          <div class="account"><div class="avatar">' + initial + '</div><div class="account-name">' + esc(name) + '</div><button class="account-out" id="btnLogout">Keluar</button></div>\
         </aside>\
         <div class="main">\
           <div class="topbar">\
             <div><div class="topbar-greeting">Assalamualaikum' + (Store.user && Store.user.name ? ', ' + esc(Store.user.name) : '') + ' \uD83D\uDC4B</div><div class="topbar-date" id="topbar-date"></div></div>\
-            <div class="topbar-avatar">' + esc((Store.user && Store.user.name ? Store.user.name : 'U').trim().charAt(0).toUpperCase()) + '</div>\
+            <button class="btn btn-primary" id="btn-add">+ Transaksi</button>\
+            <div class="avatar">' + initial + '</div>\
           </div>\
           <div class="content" id="content"></div>\
         </div>\
@@ -52,7 +55,7 @@ var Router = (function () {
     ROUTES.forEach(function (r) {
       var li = document.createElement('li');
       li.className = 'nav-item';
-      li.innerHTML = '<a href="#/' + r.path + '" data-path="' + r.path + '">' + Icons.nav(r.iconKey, 17) + '<span>' + r.label + '</span></a>';
+      li.innerHTML = '<a href="#/' + r.path + '" data-path="' + r.path + '">' + '<span class="nav-icon">' + Icons.nav(r.iconKey, 16) + '</span><span>' + r.label + '</span></a>';
       navList.appendChild(li);
 
       var a = document.createElement('a');
@@ -68,7 +71,7 @@ var Router = (function () {
       goToLogin();
     };
 
-    document.getElementById('fab-add').onclick = function () { QuickAdd.open(); };
+    document.getElementById('fab-add').onclick = document.getElementById('btn-add').onclick = function () { QuickAdd.open(); };
   }
 
   function highlightNav(path) {
@@ -82,6 +85,7 @@ var Router = (function () {
     if (route.path === 'login') return; // ditangani terpisah
 
     var match = ROUTES.filter(function (r) { return r.path === route.path; })[0] || ROUTES[0];
+    if (currentPath !== match.path) { document.querySelector('.main').scrollTop = 0; window.scrollTo(0, 0); }
     currentPath = match.path;
     highlightNav(match.path);
 

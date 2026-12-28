@@ -4,14 +4,13 @@
  */
 var Charts = (function () {
   var palette = {
-    brass: '#219EBC',
-    green: '#1E8A58',
-    red: '#DC4C40',
-    grid: 'rgba(2,48,71,0.06)',
-    text: '#5E7C8C'
+    brass: '#1F66F2',
+    navy: '#0F2147',
+    grid: 'rgba(11,23,48,0.06)',
+    text: '#5A6A85'
   };
 
-  Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+  Chart.defaults.font.family = "'Figtree', sans-serif";
   Chart.defaults.font.size = 11;
   Chart.defaults.color = palette.text;
 
@@ -23,8 +22,8 @@ var Charts = (function () {
       data: {
         labels: buckets.map(function (b) { return b.label; }),
         datasets: [
-          { label: 'Income', data: buckets.map(function (b) { return b.income; }), backgroundColor: palette.green, borderRadius: 6 },
-          { label: 'Expense', data: buckets.map(function (b) { return b.expense; }), backgroundColor: palette.red, borderRadius: 6 }
+          { label: 'Income', data: buckets.map(function (b) { return b.income; }), backgroundColor: palette.brass, borderRadius: 6 },
+          { label: 'Expense', data: buckets.map(function (b) { return b.expense; }), backgroundColor: palette.navy, borderRadius: 6 }
         ]
       },
       options: baseOptions_()
@@ -52,7 +51,7 @@ var Charts = (function () {
   }
 
   function baseOptions_(horizontal, noLegend) {
-    var font = { family: "'IBM Plex Sans', sans-serif" };
+    var font = { family: "'Figtree', sans-serif" };
     var value = { grid: { color: palette.grid }, ticks: { font: font, maxTicksLimit: 6, callback: function (v) { return short.format(v); } } };
     var name = { grid: { display: false }, ticks: { font: font } };
     return {

@@ -1,55 +1,53 @@
 /* ==========================================================================
    main.css — Design tokens & layout
-   Tema: "Segar & Biru Muda" — dasar putih/biru pucat, sidebar putih dengan
-   pill aktif solid teal, kartu besar membulat, aksen warna cerah (teal,
-   sky, amber, oranye) untuk kartu ringkasan. Identitas "buku kas" tetap
-   dijaga lewat angka tabular mono dan konvensi hijau/merah untuk +/-.
+   Tema: bingkai biru gelap, panel isi terang membulat, aksen biru.
+   Desktop: hanya .main yang bergulir, jadi sidebar selalu diam.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Permukaan (surface) --------------------------------------------------- */
-  --ink: #EAF6FB;         /* latar halaman utama — tint biru muda dari 8ECAE6 */
-  --ink-2: #FFFFFF;       /* kartu, modal, tabel, drawer, sidebar */
-  --ink-3: #F1F9FC;       /* input field, skeleton, track progress bar */
-  --ink-line: #DCEEF5;    /* border tipis / pemisah halus */
+  /* Permukaan */
+  --ink: #EFF4FB;         /* panel isi */
+  --ink-2: #FFFFFF;       /* kartu, modal, tabel */
+  --ink-3: #F3F7FD;       /* input, skeleton, track progress */
+  --ink-line: #E1E9F5;    /* pemisah halus */
 
-  /* Navy — dipakai untuk hero & teks judul, bukan lagi blok solid sidebar */
-  --paper: #023047;       /* navy utama, dari palet */
-  --paper-dim: #0B4162;   /* navy sedikit lebih terang */
+  /* Biru gelap: bingkai, kartu utama, tombol utama */
+  --paper: #071329;
+  --paper-dim: #10244A;
+  --frame: radial-gradient(420px 340px at 0% 0%, #17479E 0%, rgba(23,71,158,0) 72%), linear-gradient(180deg, #0A1A38 0%, #050D1E 100%);
 
-  /* Teks -------------------------------------------------------------------- */
-  --ink-text: #0F2A3D;         /* teks utama */
-  --ink-text-dim: #5E7C8C;     /* teks sekunder */
-  --on-navy: #FFFFFF;          /* teks di atas blok navy/gradient gelap */
-  --on-navy-dim: #BFE1EE;      /* teks sekunder di atas blok navy/gradient gelap */
+  /* Teks */
+  --ink-text: #0B1730;
+  --ink-text-dim: #5A6A85;
+  --on-navy: #FFFFFF;
+  --on-navy-dim: #A9BCDD;
 
-  /* Aksen & semantik ---------------------------------------------------------- */
-  --brass: #219EBC;       /* warna utama: CTA, link, nav aktif — teal/biru muda */
-  --brass-dim: #17869F;   /* varian lebih gelap aksen (hover) */
-  --brass-soft: #E4F5FA;  /* varian sangat pucat aksen (chip, hover tint) */
-  --ledger-red: #DC4C40;
-  --ledger-red-dim: #B93A2F;
-  --ledger-green: #1E8A58;
-  --ledger-green-dim: #156643;
-  --amber: #FFB703;       /* severity: warning / kartu investasi */
-  --orange: #FB8500;      /* severity: near limit / kartu expense */
-  --orange-text: #C2600A; /* oranye yang cukup gelap untuk teks */
-  --sky: #8ECAE6;         /* biru muda kedua — gradient, chip, chart */
+  /* Aksen & semantik */
+  --brass: #1F66F2;       /* aksen utama */
+  --brass-dim: #1650C9;   /* link, hover */
+  --brass-soft: #E8F0FF;  /* chip, hover tint */
+  --tint: #D6E5FF;        /* kartu biru muda */
+  --ledger-red: #D93F3F;
+  --ledger-red-dim: #B83232;
+  --positive: #1650C9;    /* uang masuk, lunas, aman */
+  --amber: #F5B53D;
+  --orange: #EE8130;
+  --orange-text: #A6530C;
+  --amber-soft: #FFF2DC;
+  --red-soft: #FDEBEB;
 
-  /* Tipografi ------------------------------------------------------------ */
-  --font-display: 'Spectral', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
-  --font-sans: 'IBM Plex Sans', -apple-system, Helvetica, Arial, sans-serif;
+  /* Tipografi: satu keluarga huruf, angka lebar tetap */
+  --font-sans: 'Figtree', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
 
-  /* Layout ---------------------------------------------------------------- */
+  /* Layout */
   --sidebar-w: 248px;
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --shadow-card: 0 1px 2px rgba(2,48,71,0.04), 0 10px 28px -14px rgba(2,48,71,0.16);
-  --shadow-pop: 0 10px 24px -8px rgba(2,48,71,0.22);
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --shadow-card: 0 1px 2px rgba(11,23,48,0.03);
+  --shadow-pop: 0 14px 30px -14px rgba(11,23,48,0.35);
 }
 
 * { box-sizing: border-box; }
@@ -68,14 +66,14 @@ body {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 
-h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; color: var(--ink-text); }
-h1 { font-size: 28px; letter-spacing: -0.01em; }
-h2 { font-size: 19px; }
+h1, h2, h3 { font-weight: 600; margin: 0; letter-spacing: -0.015em; color: var(--ink-text); }
+h1 { font-size: 28px; }
+h2 { font-size: 18px; }
 h3 { font-size: 16px; }
 
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
-.money-pos { color: var(--ledger-green); }
+.mono { font-variant-numeric: tabular-nums; }
+.money { font-variant-numeric: tabular-nums; font-weight: 600; }
+.money-pos { color: var(--positive); }
 .money-neg { color: var(--ledger-red); }
 
 a { color: inherit; }
@@ -89,75 +87,85 @@ button { font-family: inherit; }
 /* App shell -------------------------------------------------------------- */
 #app {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--frame);
 }
 
 .sidebar {
   width: var(--sidebar-w);
   flex-shrink: 0;
-  background: var(--ink-2);
-  border-right: 1px solid var(--ink-line);
-  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 24px 0;
+  padding: 28px 16px 20px;
+  color: var(--on-navy);
 }
 
-.brand {
-  padding: 0 20px 20px;
-  margin-bottom: 8px;
-}
-.brand-title { font-family: var(--font-display); font-size: 19px; letter-spacing: -0.01em; }
-.brand-title .b-1 { color: var(--brass); }
-.brand-title .b-2 { color: var(--paper); }
-.brand-sub { font-size: 11.5px; color: var(--ink-text-dim); margin-top: 4px; }
+.brand { padding: 0 12px 24px; }
+.brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.brand-title .b-1 { color: #7FB0FF; }
+.brand-sub { font-size: 12px; color: var(--on-navy-dim); margin-top: 2px; }
 
-.nav { list-style: none; margin: 0; padding: 0 12px; flex: 1; }
+/* Kalau layar pendek, hanya daftar menu yang bergulir; akun tetap terlihat. */
+.nav { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
 .nav-item { margin-bottom: 2px; }
 .nav-item a {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  color: var(--ink-text-dim);
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: var(--on-navy-dim);
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
   transition: color 0.15s ease, background 0.15s ease;
 }
-.nav-item a:hover { color: var(--brass-dim); background: var(--brass-soft); }
-.nav-item a.active {
-  color: #FFFFFF;
-  background: var(--brass);
-  box-shadow: 0 6px 14px -6px rgba(33,158,188,0.55);
+.nav-item a:hover { color: var(--on-navy); background: rgba(255,255,255,0.05); }
+.nav-item a.active { color: var(--on-navy); background: rgba(255,255,255,0.10); }
+.nav-icon {
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06);
 }
+.nav-item a.active .nav-icon { background: var(--brass); }
+.sidebar :focus-visible { outline-color: #7FB0FF; }
+
+.account { display: flex; align-items: center; gap: 12px; padding: 16px 8px 0; }
+.account-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-out { background: none; border: none; padding: 8px; border-radius: 8px; color: var(--on-navy-dim); font-size: 12.5px; cursor: pointer; }
+.account-out:hover { color: var(--on-navy); background: rgba(255,255,255,0.08); }
 
 .main {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  margin: 12px 12px 12px 0;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.main::-webkit-scrollbar { width: 10px; }
+.main::-webkit-scrollbar-track { margin: 18px 0; }
+.main::-webkit-scrollbar-thumb { background: #C3D1E8; border-radius: 999px; border: 3px solid var(--ink); }
 
 .topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 20px 32px;
-  background: transparent;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 26px 32px 20px;
 }
-.topbar-greeting { font-size: 17px; font-weight: 600; color: var(--ink-text); font-family: var(--font-display); }
-.topbar-date { font-size: 12.5px; color: var(--ink-text-dim); margin-top: 3px; }
-.topbar-avatar {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--brass), var(--sky));
-  color: #fff; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 600; font-size: 15px;
-  flex-shrink: 0;
+.topbar-greeting { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.topbar-date { font-size: 12.5px; color: var(--ink-text-dim); margin-top: 2px; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--brass); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 14px; flex-shrink: 0;
 }
+.topbar .avatar { display: none; }
+.topbar .btn { background: var(--brass); }
+.topbar .btn:hover { background: var(--brass-dim); }
 
-.content {
-  padding: 8px 32px 32px;
-  flex: 1;
-  overflow-y: auto;
-}
+.content { padding: 4px 32px 40px; }
 
 .content-header {
   display: flex; align-items: baseline; justify-content: space-between;
@@ -175,26 +183,28 @@ button { font-family: inherit; }
 .bottom-nav {
   display: none;
   position: fixed; left: 0; right: 0; bottom: 0;
-  background: var(--ink-2);
-  border-top: 1px solid var(--ink-line);
+  background: var(--paper);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   z-index: 40;
-  box-shadow: 0 -6px 20px -10px rgba(2,48,71,0.18);
 }
-.bottom-nav-inner { display: flex; overflow-x: auto; gap: 4px; }
+.bottom-nav-inner { display: flex; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+.bottom-nav-inner::-webkit-scrollbar { display: none; }
 .bottom-nav a {
   flex: 0 0 auto; min-width: 64px;
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 6px 8px; border-radius: var(--radius-sm);
-  color: var(--ink-text-dim); text-decoration: none; font-size: 10px;
+  color: var(--on-navy-dim); text-decoration: none; font-size: 10.5px;
 }
-.bottom-nav a.active { color: var(--brass); background: var(--brass-soft); }
+.bottom-nav a.active { color: var(--on-navy); background: rgba(255,255,255,0.12); }
 
 @media (max-width: 860px) {
-  .sidebar { display: none; }
+  #app { display: block; height: auto; min-height: 100%; overflow: visible; background: none; }
+  .main { margin: 0; border-radius: 0; overflow: visible; background: none; }
+  .sidebar, .topbar .btn { display: none; }
+  .topbar .avatar { display: flex; }
   .bottom-nav { display: block; }
-  .content { padding: 16px 16px 84px; }
-  .topbar { padding: 16px 20px; }
+  .content { padding: 4px 16px 150px; }
+  .topbar { padding: 20px 16px 16px; }
   .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
