@@ -41,7 +41,7 @@ var Receipt = (function () {
         check = function () { showCheck_(note, result, rows); };
         check();
       } catch (err) {
-        Toast.error(err.message);
+        Toast.error(err.code === 'UNKNOWN_ACTION' ? 'Foto Struk belum aktif. Isi manual dulu.' : err.message);
       }
       delete form.dataset.busy;
       button.disabled = submit.disabled = false;
